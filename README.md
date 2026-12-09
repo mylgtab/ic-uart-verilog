@@ -44,3 +44,23 @@ iverilog -g2012 -P tb_uart.PARITY=2 -o sim/p2.vvp rtl/*.v tb/*.v ; vvp sim/p2.vv
 ```
 
 三种模式均 `PASS`（104 字节：4 固定 + 100 随机）。
+
+
+## 16× 过采样接收机（附加模块）
+
+```
+rtl/uart_rx_os.v   每 bit 采 16 次、多数表决
+rtl/uart_top_os.v  回环顶层（过采样版）
+tb/tb_uart_os.v    自检测试（CLKS_PER_BIT=64）
+```
+
+运行：
+
+```powershell
+iverilog -g2012 -P tb_uart_os.PARITY=0 -o sim/os.vvp rtl/uart_tx.v rtl/uart_rx_os.v rtl/uart_top_os.v tb/tb_uart_os.v
+vvp sim/os.vvp
+```
+
+结果：`PARITY=0/1` 均 PASS（104 字节）。
+
+**注意**：`CLKS_PER_BIT` 必须能被 `OVERSAMPLE` 整除（例：64/16=4）。
