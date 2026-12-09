@@ -58,8 +58,14 @@ module uart_rx_adapt #(
                         ones <= ones + rx_sync;
                         sample_idx <= sample_idx + 1;
                         if (sample_idx == 5'd15) begin
+                            // reject a glitch that only looked like a start bit:
+                            // a real start bit is low for the whole bit period
+                            if ((ones + rx_sync) * 2 >= 5'd16) begin
+                                state <= IDLE;
+                                ones  <= 0;
+                            end
                             // decide samples-per-bit from the minority fraction
-                            if (ones + rx_sync <= 5'd1) begin
+                            else if (ones + rx_sync <= 5'd1) begin
                                 step <= CLKS_PER_BIT; half_step <= CLKS_PER_BIT/2; n_idx <= 2'd0; mode_out <= 2'd0;
                             end else if (ones + rx_sync <= 5'd3) begin
                                 step <= CLKS_PER_BIT/4; half_step <= CLKS_PER_BIT/8; n_idx <= 2'd1; mode_out <= 2'd1;
