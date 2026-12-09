@@ -75,3 +75,15 @@ IDLE → START → DATA(8 位) → STOP → IDLE
 - 代价：每个 bit 需要 16 个采样计数，逻辑稍多；`CLKS_PER_BIT` 需被 16 整除
 
 实测：`tb_uart_os.v` 在 `CLKS_PER_BIT=64`、`PARITY=0/1` 下均 PASS。
+
+
+## 10. TX FIFO
+
+发送一帧需要 `10 × CLKS_PER_BIT` 个时钟，期间上层若再写数据就会丢。
+FIFO 把「写入」与「发送」解耦：
+
+- 突发写入 16 字节，每个时钟写一个，FIFO 缓存
+- 发送器空闲时自动取数（`tx_busy=0` 且 `!empty` 时拉 `rd_en`）
+- 上层只看 `fifo_full`，不看 `tx_busy`
+
+实测：`tb_uart_fifo.v` 连续写 16 字节，回环收齐 16 字节，`PARITY=0/1` 均 PASS。

@@ -74,3 +74,20 @@ vvp sim/os.vvp
 pip install yowasp-yosys
 powershell -ExecutionPolicy Bypass -File sim/synth.ps1
 ```
+
+
+## TX FIFO（突发写入）
+
+```
+rtl/fifo_sync.v       同步 FIFO（深度 16，可参数化）
+rtl/uart_tx_fifo.v    发送器 + FIFO 前端
+rtl/uart_top_fifo.v   回环顶层（FIFO 版）
+tb/tb_uart_fifo.v     突发写入 16 字节，回环比对
+```
+
+结果：`PARITY=0/1` 均 PASS（16 字节，每时钟写一个，FIFO 自动排出）。
+
+```powershell
+iverilog -g2012 -P tb_uart_fifo.PARITY=0 -o sim/fifo.vvp rtl/fifo_sync.v rtl/uart_tx.v rtl/uart_rx.v rtl/uart_tx_fifo.v rtl/uart_top_fifo.v tb/tb_uart_fifo.v
+vvp sim/fifo.vvp
+```
