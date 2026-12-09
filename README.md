@@ -91,3 +91,16 @@ tb/tb_uart_fifo.v     突发写入 16 字节，回环比对
 iverilog -g2012 -P tb_uart_fifo.PARITY=0 -o sim/fifo.vvp rtl/fifo_sync.v rtl/uart_tx.v rtl/uart_rx.v rtl/uart_tx_fifo.v rtl/uart_top_fifo.v tb/tb_uart_fifo.v
 vvp sim/fifo.vvp
 ```
+
+
+## 自适应过采样接收机（论文主线）
+
+```
+rtl/uart_rx_adapt.v   起始位采 16 点估噪声 → 每帧在 1×/4×/16× 中选择
+rtl/uart_top_adapt.v  回环顶层
+tb/tb_uart_adapt.v    104 字节自检（干净信道 → mode=0 即 1×）
+```
+
+结果：`PARITY=0/1` 均 PASS；干净信道自动选 1×，与 Monte-Carlo 预测一致。
+
+综合：自适应版 **89 个触发器**（1× 版 72 个，+24%），组合门约 700。

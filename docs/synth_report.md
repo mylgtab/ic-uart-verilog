@@ -37,3 +37,16 @@ yowasp-yosys -p "read_verilog -sv rtl/uart_tx.v rtl/uart_rx.v rtl/uart_top.v; hi
 # 需要先 pip install yowasp-yosys
 yowasp-yosys -p "read_verilog -sv rtl/uart_tx.v rtl/uart_rx.v rtl/uart_top.v; hierarchy -top uart_top; flatten; proc; opt; fsm; opt; techmap; opt; stat"
 ```
+
+
+## 自适应接收机（uart_top_adapt）
+
+| 项目 | 数量 |
+|---|---:|
+| 触发器（DFF/DFFE） | **89** |
+| AND | 337 |
+| MUX | 232 |
+| 其余组合门 | 略 |
+
+对比 1× 版本（72 FF）：自适应逻辑增加约 17 个触发器（+24%），
+换来「按信道噪声动态选择采样数」。
