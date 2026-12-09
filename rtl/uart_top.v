@@ -1,6 +1,7 @@
-// Loopback wrapper: TX output drives RX input (for bring-up and simulation)
+// Loopback wrapper used for bring-up and simulation
 module uart_top #(
-    parameter integer CLKS_PER_BIT = 434
+    parameter integer CLKS_PER_BIT = 434,
+    parameter integer PARITY       = 0
 )(
     input  wire       clk,
     input  wire       rst_n,
@@ -8,15 +9,16 @@ module uart_top #(
     input  wire [7:0] tx_data,
     output wire       tx_line,
     output reg  [7:0] rx_data,
-    output reg        rx_valid
+    output reg        rx_valid,
+    output reg        rx_err
 );
     wire tx_busy;
-    uart_tx #(.CLKS_PER_BIT(CLKS_PER_BIT)) u_tx (
+    uart_tx #(.CLKS_PER_BIT(CLKS_PER_BIT), .PARITY(PARITY)) u_tx (
         .clk(clk), .rst_n(rst_n), .tx_start(tx_start),
         .tx_data(tx_data), .tx(tx_line), .tx_busy(tx_busy)
     );
-    uart_rx #(.CLKS_PER_BIT(CLKS_PER_BIT)) u_rx (
+    uart_rx #(.CLKS_PER_BIT(CLKS_PER_BIT), .PARITY(PARITY)) u_rx (
         .clk(clk), .rst_n(rst_n), .rx(tx_line),
-        .rx_data(rx_data), .rx_valid(rx_valid)
+        .rx_data(rx_data), .rx_valid(rx_valid), .rx_err(rx_err)
     );
 endmodule

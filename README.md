@@ -28,8 +28,19 @@ powershell -ExecutionPolicy Bypass -File sim/run.ps1
 
 ## 待做（复试前）
 
-- [ ] 加奇偶校验位（可选配置）
+- [x] 加奇偶校验位（PARITY=0/1/2：无/偶/奇）
 - [ ] 加 FIFO 缓冲
 - [ ] 综合/时序：用 yosys 生成门级网表，报告 LUT/FF 数量
 - [ ] 波形截图（gtkwave）写进 docs/
 - [ ] 写一篇 4–6 页小论文：设计 + 验证 + 资源/时序结果
+
+
+## 三种校验模式（已验证）
+
+```powershell
+iverilog -g2012 -P tb_uart.PARITY=0 -o sim/p0.vvp rtl/*.v tb/*.v ; vvp sim/p0.vvp
+iverilog -g2012 -P tb_uart.PARITY=1 -o sim/p1.vvp rtl/*.v tb/*.v ; vvp sim/p1.vvp
+iverilog -g2012 -P tb_uart.PARITY=2 -o sim/p2.vvp rtl/*.v tb/*.v ; vvp sim/p2.vvp
+```
+
+三种模式均 `PASS`（104 字节：4 固定 + 100 随机）。

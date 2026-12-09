@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
 // Self-checking loopback test: 4 fixed bytes + 100 random bytes.
 module tb_uart;
+    parameter integer PARITY = 0;      // overridable with iverilog -P tb_uart.PARITY=N
     localparam integer CPB = 16;
     localparam integer N_RANDOM = 100;
     reg clk = 0, rst_n = 0, tx_start = 0;
@@ -8,10 +9,11 @@ module tb_uart;
     wire tx_line;
     wire [7:0] rx_data;
     wire rx_valid;
+    wire rx_err;
 
-    uart_top #(.CLKS_PER_BIT(CPB)) dut (
+    uart_top #(.CLKS_PER_BIT(CPB), .PARITY(PARITY)) dut (
         .clk(clk), .rst_n(rst_n), .tx_start(tx_start), .tx_data(tx_data),
-        .tx_line(tx_line), .rx_data(rx_data), .rx_valid(rx_valid)
+        .tx_line(tx_line), .rx_data(rx_data), .rx_valid(rx_valid), .rx_err(rx_err)
     );
 
     always #5 clk = ~clk;
@@ -30,8 +32,13 @@ module tb_uart;
 
     integer seed = 32'h1234_5678;
 
+    integer err_seen = 0;
     always @(posedge clk) begin
-        if (rx_valid) begin
+        if (rx_valid && rx_err) begin
+            $display("FRAME ERROR: parity mismatch detected");
+            err_seen = err_seen + 1;
+        end
+        if (rx_valid && !rx_err) begin
             if (rx_data !== expected[received]) begin
                 if (errors < 10)
                     $display("FAIL: byte %0d expected %02h got %02h", received, expected[received], rx_data);
@@ -55,8 +62,9 @@ module tb_uart;
         end
         repeat (20*CPB) @(posedge clk);
         $display("---------------------------------------");
-        $display("sent=%0d received=%0d errors=%0d", total, received, errors);
-        if (errors == 0 && received == total) $display("RESULT: PASS");
+        $display("parity=%0d sent=%0d received=%0d data_errors=%0d parity_errors=%0d",
+                 PARITY, total, received, errors, err_seen);
+        if (errors == 0 && received == total && err_seen == 0) $display("RESULT: PASS");
         else                                  $display("RESULT: FAIL");
         $finish;
     end
