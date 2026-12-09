@@ -64,3 +64,13 @@ vvp sim/os.vvp
 结果：`PARITY=0/1` 均 PASS（104 字节）。
 
 **注意**：`CLKS_PER_BIT` 必须能被 `OVERSAMPLE` 整除（例：64/16=4）。
+
+
+## 综合结果
+
+`docs/synth_report.md`：通用门级映射下 **72 个触发器、543 个组合门**。
+
+```powershell
+pip install yowasp-yosys
+powershell -ExecutionPolicy Bypass -File sim/synth.ps1
+```
