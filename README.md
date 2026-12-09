@@ -1,0 +1,35 @@
+# UART 8N1 数字设计（复试项目 B）
+
+基于 Verilog 的 UART 收发器：发送、接收、回环顶层 + 自检 testbench。
+
+## 结构
+
+```
+rtl/uart_tx.v    发送器（8N1，参数化分频）
+rtl/uart_rx.v    接收器（中点采样，起始位毛刺过滤）
+rtl/uart_top.v   回环顶层（TX 接 RX）
+tb/tb_uart.v     自检 testbench：发 4 字节，比对回环结果
+sim/run.ps1      一键编译 + 仿真
+docs/            设计说明、波形、面积/时序讨论
+```
+
+## 运行
+
+```powershell
+powershell -ExecutionPolicy Bypass -File sim/run.ps1
+```
+
+预期输出：`RESULT: PASS`。
+
+## 参数
+
+- `CLKS_PER_BIT`：分频系数。50 MHz 时钟、115200 波特率时取 434。
+- 帧格式：1 起始位 + 8 数据位（LSB 先发）+ 1 停止位。
+
+## 待做（复试前）
+
+- [ ] 加奇偶校验位（可选配置）
+- [ ] 加 FIFO 缓冲
+- [ ] 综合/时序：用 yosys 生成门级网表，报告 LUT/FF 数量
+- [ ] 波形截图（gtkwave）写进 docs/
+- [ ] 写一篇 4–6 页小论文：设计 + 验证 + 资源/时序结果

@@ -1,0 +1,3 @@
+sim/*.vvp
+sim/*.vcd
+*.o
