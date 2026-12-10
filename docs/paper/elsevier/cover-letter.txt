@@ -1,0 +1,37 @@
+Dear Editors,
+
+We submit "Channel-Adaptive Oversampling for UART Receivers" for consideration in AEU -
+International Journal of Electronics and Communications.
+
+Problem. A UART receiver must sample an asynchronous line without a shared clock. The common
+choices are one sample per bit, which is cheap but fragile, and sixteen times oversampling, which
+is robust but pays sixteen visits to the line on every frame, including the many frames that arrive
+on a clean link.
+
+Contribution. We make the sampling rate a property of the frame rather than of the design. The
+start bit is always sampled sixteen times; the number of samples that disagree with its majority is
+a direct noise estimate, and the receiver then uses one, four or sixteen samples per bit for the
+rest of the frame. A false-start guard rejects glitches. The design keeps the classical
+architecture - a counter, a comparator and a majority vote - so it synthesises anywhere.
+
+Evidence. On an 8N1 link model with clock mismatch and sample noise, the adaptive receiver matches
+the sixteen-times design at two percent noise while sampling 1.85 times per bit, and stays within a
+factor of 1.7 in error rate at seventeen percent of the sampling cost at five percent noise. The
+RTL is verified with self-checking testbenches (104 frames per configuration, three parity modes),
+raises its mode automatically under an injected noisy start bit, and synthesises to 89 flip-flops
+against 72 for the baseline in a generic gate mapping. Code, testbenches, link model and figures are
+released.
+
+Fit. The work is an implementable digital-design contribution with a quantitative
+resource-reliability trade-off, which matches the journal's scope in circuits and communication
+electronics.
+
+The manuscript is original, is not under consideration elsewhere, and has no conflicts of interest.
+The author has no institutional e-mail address and can be reached at lqm050509@gmail.com.
+Generative AI tools assisted with language editing and code review; all reported numbers were
+produced by the released scripts, and the author takes full responsibility for the content.
+
+Sincerely,
+Qiaomu Li
+School of Mathematics and Information Science, Zhangjiakou University
+lqm050509@gmail.com

@@ -25,8 +25,8 @@
 - [ ] 图 1、图 2 分辨率 ≥ 300 dpi
 - [ ] 表格 4 张（策略、功能、误码率、模式分布、综合 —— 共 5 张）
 - [ ] 参考文献 5 条
-- [ ] Cover letter（待写）
-- [ ] Highlights（3–5 条，每条 ≤ 85 字符）
+- [x] Cover letter（cover-letter.txt）
+- [x] Highlights（highlights.txt，每条 ≤ 85 字符）
 - [ ] 声明：无利益冲突；AI 辅助声明
 
 ## 目标刊
