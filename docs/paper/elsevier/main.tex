@@ -66,19 +66,22 @@ accordingly, with a deliberately small mechanism:
 
 
 \section{Related Work}
-UART design is mature material in textbooks \cite{palnitkar,wakerly} and open-source FPGA
-libraries \cite{forencich}; framing and oversampling rules are standard \cite{proakis}. Recent work
+UART design is mature material in textbooks \cite{palnitkar,wakerly}, FPGA prototyping texts
+\cite{chu} and open-source libraries \cite{forencich}; framing and oversampling rules are standard
+\cite{proakis,shannon}, and implementations are documented in the literature \cite{uartic}. The
+hardware description follows the Verilog and SystemVerilog standards \cite{ieee1364,ieee1800}. Recent work
 concentrates on three axes: reducing the cost of fixed oversampling, adding error handling, and
 adapting the link rate rather than the sampling rate.
 
-Clock-gated and low-power receivers keep the sixteen-times front end and reduce its activity: a
+Clock-gated and low-power receivers keep the sixteen-times front end and reduce its activity
+\cite{uartlowpower}: a
 clock-gated asynchronous UART integrates 16x oversampling with majority voting and gates the clock
 when the line is idle \cite{uartgate}, and a FIFO-buffered design reports lower data loss with the
 same front end \cite{uartfifo}. Error-handling designs add coding: an SECDED variant runs at six
 times the baud rate \cite{uartsecded}.
 
-A second line adapts link parameters. A compatible-baud-rate UART detects the rate from the frame
-\cite{uartbaud}. The closest work combines overlapping sampling windows with confidence-weighted
+A second line adapts link parameters. A compatible-baud-rate UART detects the rate from the frame \cite{uartbaud}, and adaptive
+baud-rate control has been shown at system level \cite{uartadaptbaud}. Table~\ref{tab:related} positions the designs. The closest work combines overlapping sampling windows with confidence-weighted
 voting and a learned predictor for burst noise \cite{uartai}, showing that per-frame adaptation of
 the sampling decision is useful.
 
@@ -118,7 +121,7 @@ majority vote. It shares the transmitter, the synchroniser and the testbench wit
 
 \subsection{Adaptive policy}
 The receiver always takes sixteen samples of the start bit. Let $k$ be the number of samples that
-disagree with the start bit's majority. The policy is
+disagree with the start bit's majority. The policy is summarised in Table~\ref{tab:policy}.
 
 \begin{table}[htbp]
 \centering
@@ -146,7 +149,8 @@ mode the policy predicts.
 \section{Evaluation}
 \subsection{Functional verification}
 Every receiver is wrapped in a loopback top and driven by a self-checking testbench: four fixed
-bytes (0x55, 0xA3, 0x00, 0xFF) followed by one hundred pseudo-random bytes.
+bytes (0x55, 0xA3, 0x00, 0xFF) followed by one hundred pseudo-random bytes
+(Table~\ref{tab:functional}).
 
 \begin{table}[htbp]
 \centering
@@ -193,7 +197,7 @@ noise & 1x & 4x & 16x & adaptive (avg samples) \\
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.75\linewidth]{../../results/fig_ber.png}
+\includegraphics[width=0.75\linewidth]{figures/fig_ber.png}
 \caption{Frame error rate against sample noise at 5\% clock mismatch.}
 \label{fig:ber}
 \end{figure}
@@ -226,7 +230,7 @@ noise & mode 1x & mode 4x & mode 16x & expected samples \\
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.65\linewidth]{../../results/fig_mode.png}
+\includegraphics[width=0.65\linewidth]{figures/fig_mode.png}
 \caption{Distribution of the selected sampling mode against sample noise.}
 \label{fig:mode}
 \end{figure}
@@ -234,11 +238,11 @@ noise & mode 1x & mode 4x & mode 16x & expected samples \\
 \subsection{Noise injection in RTL}
 A deterministic testbench drives the receiver directly and places three high samples inside the
 sixteen-sample start window. The receiver selects the sixteen-times mode and returns the payload
-0xA5 correctly for all three parity settings, matching the prediction of the policy.
+0xA5 correctly for all three parity settings, matching the prediction of the policy; Fig.~\ref{fig:wave} shows one frame.
 
 
 \subsection{RTL noise sensitivity}
-The model is complemented by an RTL experiment on the same noisy channel: a one-clock inversion is
+The model is complemented by an RTL experiment on the same noisy channel (Table~\ref{tab:rtlnoise}): a one-clock inversion is
 injected with probability $p$ per clock and three receivers decode the same sixty frames. Errors are
 reported as wrong payloads among accepted frames, because glitches also trigger spurious start bits.
 
@@ -261,7 +265,8 @@ the adaptive receiver keeps its payload error count at one while raising the sam
 frames that need it.
 
 \subsection{Synthesis}
-Generic gate mapping with Yosys gives the following counts for the complete loopback top.
+Generic gate mapping with Yosys gives the counts in Table~\ref{tab:synth} for the complete
+loopback top.
 
 \begin{table}[htbp]
 \centering
@@ -282,7 +287,7 @@ for the mode decision and the variable tick counter.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{../../results/fig_wave.png}
+\includegraphics[width=0.85\linewidth]{figures/fig_wave.png}
 \caption{One 8N1 frame: line, receiver state, selected mode and the data-valid pulse.}
 \label{fig:wave}
 \end{figure}
