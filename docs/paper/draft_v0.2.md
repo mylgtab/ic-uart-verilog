@@ -189,11 +189,12 @@ Third, the design keeps the classical architecture. There is no phase detector, 
 no analogue loop: a counter, a comparator and a majority vote. This is deliberate — it keeps the
 receiver portable to any FPGA and to the small MCU peripherals where UARTs actually live.
 
-Scope. The channel estimate uses one bit, so a burst error on the start bit is indistinguishable
-from a noisy channel; a production design would add hysteresis across frames. The link model uses
-independent sample noise and linear clock mismatch, and the synthesis reports gate counts rather
-than power. These are boundaries of the evaluation, not of the policy: each can be added without
-changing the decision rule.
+Scope. The error rates in Section 3.2 come from the link model; the RTL is verified functionally and
+under a deterministic noisy start bit (Section 3.4), while an RTL-level sweep over noise levels is
+left for future work. The channel estimate uses one bit, so a burst error on the start bit is
+indistinguishable from a noisy channel; a production design would add hysteresis across frames. The
+synthesis reports gate counts rather than power. These are boundaries of the evaluation, not of the
+policy: each can be added without changing the decision rule.
 
 ## 5. Conclusion
 
