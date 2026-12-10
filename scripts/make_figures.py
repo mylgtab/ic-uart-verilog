@@ -45,7 +45,7 @@ def ber_figure() -> None:
         x = ML + pw * (i + 0.5) / len(noises)
         d.text((x - 20, MT + ph + 14), n, fill=(60, 60, 60), font=small)
     d.text((ML + pw / 2 - 120, H - 70), "sample noise probability", fill=(30, 30, 30), font=big)
-    d.text((20, MT + ph / 2), "frame error rate", fill=(30, 30, 30), font=big)
+    d.text((ML, MT - 46), "frame error rate (log scale)", fill=(30, 30, 30), font=big)
 
     modes = [("os1", (197, 48, 48), "1x"), ("os4", (221, 138, 30), "4x"),
              ("os16", (43, 108, 176), "16x"), ("adaptive", (47, 133, 90), "adaptive")]
@@ -83,7 +83,7 @@ def mode_figure() -> None:
             d.rectangle([x, y, x + bw, y + h], fill=colours[key])
         d.text((x + bw / 2 - 18, MT + ph + 14), r["p_noise"], fill=(60, 60, 60), font=small)
     d.text((ML + pw / 2 - 120, H - 70), "sample noise probability", fill=(30, 30, 30), font=big)
-    d.text((10, MT + ph / 2), "fraction of frames", fill=(30, 30, 30), font=big)
+    d.text((ML, MT - 30), "fraction of frames", fill=(30, 30, 30), font=big)
     for idx, (key, label) in enumerate(labels):
         lx, ly = ML + 20 + idx * 120, MT - 30
         d.rectangle([lx, ly, lx + 28, ly + 20], fill=colours[key])

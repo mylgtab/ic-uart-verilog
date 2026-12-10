@@ -11,7 +11,7 @@ gives a direct noise estimate, and one, four or sixteen samples per bit are used
 frame. On an 8N1 link model with clock mismatch and sample noise, the adaptive receiver matches the
 frame error rate of the fixed sixteen-times design on clean and moderately noisy channels while
 sampling 1.85 to 2.76 times per bit instead of sixteen; on the noisiest setting it settles at 4.27.
-The receiver is written in Verilog, verified with self-checking testbenches, and synthesised to 89
+The receiver is written in Verilog, verified with self-checking testbenches, and synthesised to 92
 flip-flops in a generic gate mapping. Design, tests and evaluation scripts are released.
 
 **Keywords:** UART, oversampling, adaptive sampling, majority voting, digital design
@@ -241,7 +241,7 @@ The synthesis reports gate counts rather than power.
 Sampling rate in a UART receiver can be made a property of the frame rather than of the design. A
 sixteen-sample estimate from the start bit suffices to choose between one, four and sixteen samples
 per bit, and yields a receiver that matches fixed oversampling where robustness is needed while
-sampling close to the baseline where it is not. The implementation is small, synthesises to 89
+sampling close to the baseline where it is not. The implementation is small, synthesises to 92
 flip-flops in a generic mapping, and is released with testbenches, link model and figures.
 
 ## Appendix: Reproducibility
@@ -258,7 +258,7 @@ command that regenerates it.
 | Table 4 | `python scripts/aggregate_results.py` |
 | Figure 3 | `vvp sim/trace.vvp` then `python scripts/make_figures.py` |
 | Table 5 | `yowasp-yosys -p ...` (see docs/reproduce.md) |
-| Table 6.1 | `iverilog ... tb_uart*.v` (six regression benches) |
+| Table 5 (RTL noise) | `sim/tb_fer.v` (60 frames per point) |
 
 The repository also contains a GitHub Actions workflow that runs the six simulation testbenches on
 every push.

@@ -26,7 +26,7 @@ direct noise estimate, and one, four or sixteen samples per bit are used for the
 On an 8N1 link model with clock mismatch and sample noise, the adaptive receiver matches the frame
 error rate of the fixed sixteen-times design on clean and moderately noisy channels while sampling
 1.85 to 2.76 times per bit instead of sixteen; on the noisiest setting it settles at 4.27. The
-receiver is written in Verilog, verified with self-checking testbenches, and synthesised to 89
+receiver is written in Verilog, verified with self-checking testbenches, and synthesised to 92
 flip-flops in a generic gate mapping. Design, tests and evaluation scripts are released.
 \end{abstract}
 
@@ -302,12 +302,12 @@ loopback top.
 Design & Flip-flops & AND & OR & MUX & NOT & XOR \\
 \midrule
 1x receiver & 72 & 146 & 147 & 165 & 49 & 36 \\
-adaptive receiver & 89 & 337 & -- & 232 & -- & -- \\
+adaptive receiver & 92 & 349 & 247 & 248 & 93 & 0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The adaptive receiver adds seventeen flip-flops to the baseline, or about one quarter, in exchange
+The adaptive receiver adds twenty flip-flops to the baseline, in exchange
 for the mode decision and the variable tick counter.
 
 \begin{figure}[htbp]
@@ -353,7 +353,7 @@ synthesis reports gate counts rather than power.
 Sampling rate in a UART receiver can be made a property of the frame rather than of the design. A
 sixteen-sample estimate from the start bit suffices to choose between one, four and sixteen samples
 per bit, and yields a receiver that matches fixed oversampling where robustness is needed while
-sampling close to the baseline where it is not. The implementation is small, synthesises to 89
+sampling close to the baseline where it is not. The implementation is small, synthesises to 92
 flip-flops in a generic mapping, and is released with testbenches, link model and figures.
 
 \section*{Appendix: Reproducibility}
@@ -368,13 +368,13 @@ command that regenerates it.
 \toprule
 Item & Command or file \\
 \midrule
-Table 2, Fig. 1 & \texttt{python sim/ber\_model.py}; \texttt{python scripts/make\_figures.py} \\
-Table 3 & \texttt{python scripts/aggregate\_results.py} \\
-Table 4 & \texttt{python scripts/aggregate\_results.py} \\
-Fig. 2 & \texttt{python scripts/make\_figures.py} \\
-Fig. 3 & \texttt{vvp sim/trace.vvp}; \texttt{python scripts/make\_figures.py} \\
-Table 5 & \texttt{yowasp-yosys} script in \texttt{docs/reproduce.md} \\
-Table 6 & six testbenches, run by the CI workflow \\
+Table~\ref{tab:ber}, Fig.~\ref{fig:ber} & \texttt{python sim/ber\_model.py}; \texttt{python scripts/make\_figures.py} \\
+Table~\ref{tab:mode} & \texttt{python scripts/aggregate\_results.py} \\
+Table~\ref{tab:activity} & \texttt{python scripts/aggregate\_results.py} \\
+Fig.~\ref{fig:mode} & \texttt{python scripts/make\_figures.py} \\
+Fig.~\ref{fig:wave} & \texttt{vvp sim/trace.vvp}; \texttt{python scripts/make\_figures.py} \\
+Table~\ref{tab:synth} & \texttt{yowasp-yosys} script in \texttt{docs/reproduce.md} \\
+Table~\ref{tab:rtlnoise} & \texttt{sim/tb\_fer.v} (60 frames per point) \\
 \bottomrule
 \end{tabular}
 \end{table}
