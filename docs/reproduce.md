@@ -51,3 +51,12 @@ yowasp-yosys -p "read_verilog -sv rtl/uart_tx.v rtl/uart_rx.v rtl/uart_top.v; hi
 | 表 2 误码率 | results/ber_sweep.csv |
 | 图 1 BER | results/fig_ber.svg（由 CSV 生成）|
 | 表 3 综合 | 三、stat 输出 |
+
+
+## 五、图与表的重生成
+
+```bash
+pip install pillow
+python scripts/make_figures.py     # results/fig_ber.png, fig_mode.png, fig_wave.png
+python scripts/aggregate_results.py  # docs/paper/tables.md
+```
