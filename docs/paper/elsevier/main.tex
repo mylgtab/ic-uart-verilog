@@ -107,6 +107,9 @@ This work & sampling depth & start-bit estimate & 1x/4x/16x \\
 \end{tabular}
 \end{table}
 
+The implementation targets a commercial low-cost FPGA board and uses its on-board USB-UART
+bridge \cite{sipeed,pg142}.
+
 \section{Design}
 \subsection{Frame and baseline}
 The frame is 8N1: one low start bit, eight data bits (LSB first), an optional parity bit and one
