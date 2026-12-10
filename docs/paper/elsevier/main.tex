@@ -1,0 +1,249 @@
+\documentclass[preprint,12pt]{elsarticle}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\journal{AEU - International Journal of Electronics and Communications}
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Channel-Adaptive Oversampling for UART Receivers}
+
+\author[1]{Qiaomu Li}
+\affiliation[1]{organization={School of Mathematics and Information Science, Zhangjiakou University},
+  city={Zhangjiakou}, country={China}}
+\ead{lqm050509@gmail.com}
+
+\begin{abstract}
+A UART receiver has no shared clock, so it must decide where and how often to sample the line.
+The default single-sample receiver spends almost nothing on sampling but collapses under clock
+mismatch or line noise; a sixteen-times oversampled receiver is robust but pays that cost on every
+frame, including the many frames that arrive on a clean line. This paper introduces a receiver that
+sets its sampling rate from the channel it actually sees. The start bit is always sampled sixteen
+times, the minority fraction is used as a direct noise estimate, and one, four or sixteen samples
+per bit are then used for the rest of the frame. Across an 8N1 link model with clock mismatch and
+sample noise, the adaptive receiver matches the frame error rate of the fixed sixteen-times design
+on clean and moderately noisy channels while sampling 1.85 to 2.76 times per bit instead of
+sixteen; on the noisiest setting it degrades gracefully to 4.27. The receiver is implemented in
+Verilog, verified with self-checking testbenches, and synthesised to 89 flip-flops in a generic
+gate mapping. The design, tests and evaluation scripts are released.
+\end{abstract}
+
+\begin{keyword}
+UART \sep oversampling \sep adaptive sampling \sep majority voting \sep digital design
+\end{keyword}
+
+\end{frontmatter}
+
+\section{Introduction}
+Asynchronous serial ports remain the control and debug interface of almost every embedded system.
+They are the first peripheral a new board brings up and the last one that keeps working when
+everything else fails. Their receiver is also a small lesson in decision making under uncertainty:
+there is no clock to share, so the instant at which a bit is sampled has to be recovered from the
+line itself, and every sample is taken with the risk of reading a transition rather than a level.
+
+Two designs dominate practice. The cheap one samples once, at the centre of each bit. The robust
+one oversamples, typically sixteen times per bit, and decides by majority vote. The second is used
+in microcontroller peripherals because it tolerates a few percent of clock mismatch and a noisy
+line. What both designs share is that the sampling rate is a constant, chosen for the worst case
+the designer expects.
+
+That constant is where the cost lies. Sixteen visits to the line per bit mean sixteen times the
+sampling activity, a wider counter and more dynamic power, on every frame --- including the frames
+that arrive on a short, clean, well-matched link, which in a typical system is most of them.
+
+This paper proposes a receiver that estimates the channel from the frame itself and samples
+accordingly, with a deliberately small mechanism:
+\begin{itemize}
+  \item a one-bit channel estimate: the start bit is sampled sixteen times regardless of the mode,
+        and the number of samples that disagree with the majority measures how noisy the line is;
+  \item a three-level sampling policy: one, four or sixteen samples per bit are selected for the
+        rest of the frame from that estimate;
+  \item a false-start guard: a start bit with a high majority is a glitch and the frame is dropped.
+\end{itemize}
+
+\section{Design}
+\subsection{Frame and baseline}
+The frame is 8N1: one low start bit, eight data bits (LSB first), an optional parity bit and one
+high stop bit. The baseline receiver synchronises the line through two flip-flops, waits half a bit
+after the detected start edge, samples once, then samples every bit period. The transmitter is a
+four-state machine parameterised by clocks per bit, with parity disabled, even or odd. A
+sixteen-deep synchronous FIFO decouples the write side from the frame time.
+
+\subsection{Fixed oversampling}
+The sixteen-times receiver divides each bit into sixteen sampling ticks and decides each bit by
+majority vote. It shares the transmitter, the synchroniser and the testbench with the other designs.
+
+\subsection{Adaptive policy}
+The receiver always takes sixteen samples of the start bit. Let $k$ be the number of samples that
+disagree with the start bit's majority. The policy is
+
+\begin{table}[htbp]
+\centering
+\caption{Sampling policy.}
+\label{tab:policy}
+\begin{tabular}{cc}
+\toprule
+minority count & samples per bit \\
+\midrule
+0--1 of 16 & 1 \\
+2--3 of 16 & 4 \\
+4--16 of 16 & 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The thresholds are placed so that a clean channel selects the baseline behaviour exactly, and a
+start bit with more than three disagreeing samples moves to the oversampled mode for the remainder
+of the frame. Because the number of samples per bit changes, the receiver stores the tick spacing
+as a register and derives it from the selected mode; no phase accumulator or analogue loop is
+required. A two-bit \texttt{mode\_out} output exposes the per-frame decision, which makes the design
+testable: the evaluation checks not only that data is correct but that the receiver selected the
+mode the policy predicts.
+
+\section{Evaluation}
+\subsection{Functional verification}
+Every receiver is wrapped in a loopback top and driven by a self-checking testbench: four fixed
+bytes (0x55, 0xA3, 0x00, 0xFF) followed by one hundred pseudo-random bytes.
+
+\begin{table}[htbp]
+\centering
+\caption{Functional verification.}
+\label{tab:functional}
+\begin{tabular}{lccc}
+\toprule
+Design & Frames & Data errors & Parity errors \\
+\midrule
+1x receiver, parity off & 104 & 0 & 0 \\
+1x receiver, even parity & 104 & 0 & 0 \\
+1x receiver, odd parity & 104 & 0 & 0 \\
+16x receiver & 104 & 0 & 0 \\
+adaptive, clean channel & 104 & 0 & 0 (mode 1x) \\
+adaptive, noisy start bit & 1 & 0 & 0 (mode 16x) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A deliberate polarity error in the first parity implementation was caught by this bench (104 parity
+errors with correct payload), which is the behaviour a self-checking testbench exists for.
+
+\subsection{Link model}
+A Python model drives the same frame with two impairments: a clock mismatch that accumulates across
+the frame and a per-sample noise probability. Two thousand frames are used per configuration.
+Table~\ref{tab:ber} gives the frame error rate at a 5\% clock mismatch and Fig.~\ref{fig:ber} plots
+the same data.
+
+\begin{table}[htbp]
+\centering
+\caption{Frame error rate at 5\% clock mismatch (2000 frames per point).}
+\label{tab:ber}
+\begin{tabular}{ccccc}
+\toprule
+noise & 1x & 4x & 16x & adaptive (avg samples) \\
+\midrule
+0.00 & 0.0000 & 0.0000 & 0.0000 & 0.0000 (1.00) \\
+0.02 & 0.1790 & 0.0625 & 0.0005 & 0.0005 (1.85) \\
+0.05 & 0.4010 & 0.1510 & 0.0075 & 0.0045 (2.76) \\
+0.10 & 0.6555 & 0.3525 & 0.0265 & 0.0320 (4.27) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\linewidth]{../../results/fig_ber.png}
+\caption{Frame error rate against sample noise at 5\% clock mismatch.}
+\label{fig:ber}
+\end{figure}
+
+The adaptive receiver is indistinguishable from the sixteen-times design at two percent noise while
+sampling 1.85 times per bit, and stays within a factor of 1.7 in error rate at seventeen percent of
+the sampling cost at five percent noise. The single-sample baseline is an order of magnitude worse
+in both settings.
+
+\subsection{Mode selection}
+With sixteen samples of the start bit, the number of minority samples follows a binomial
+distribution. Table~\ref{tab:mode} gives the probability of selecting each mode and the expected
+samples per bit; Fig.~\ref{fig:mode} shows the distribution.
+
+\begin{table}[htbp]
+\centering
+\caption{Mode selection probability and expected sampling cost.}
+\label{tab:mode}
+\begin{tabular}{ccccc}
+\toprule
+noise & mode 1x & mode 4x & mode 16x & expected samples \\
+\midrule
+0.00 & 1.000 & 0.000 & 0.000 & 1.00 \\
+0.02 & 0.960 & 0.040 & 0.000 & 1.12 \\
+0.05 & 0.811 & 0.182 & 0.007 & 1.65 \\
+0.10 & 0.515 & 0.417 & 0.068 & 3.28 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\linewidth]{../../results/fig_mode.png}
+\caption{Distribution of the selected sampling mode against sample noise.}
+\label{fig:mode}
+\end{figure}
+
+\subsection{Noise injection in RTL}
+A deterministic testbench drives the receiver directly and places three high samples inside the
+sixteen-sample start window. The receiver selects the sixteen-times mode and returns the payload
+0xA5 correctly for all three parity settings, matching the prediction of the policy.
+
+\subsection{Synthesis}
+Generic gate mapping with Yosys gives the following counts for the complete loopback top.
+
+\begin{table}[htbp]
+\centering
+\caption{Generic gate-level resources.}
+\label{tab:synth}
+\begin{tabular}{lcccccc}
+\toprule
+Design & Flip-flops & AND & OR & MUX & NOT & XOR \\
+\midrule
+1x receiver & 72 & 146 & 147 & 165 & 49 & 36 \\
+adaptive receiver & 89 & 337 & -- & 232 & -- & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The adaptive receiver adds seventeen flip-flops to the baseline, or about one quarter, in exchange
+for the mode decision and the variable tick counter.
+
+\section{Discussion}
+Three observations follow. First, the cost of robustness is paid per frame, and the start bit
+already carries the information needed to decide whether that cost is necessary. Second, the
+estimate is cheap but the policy is what makes it useful: the thresholds convert a sixteen-bit
+observation into a per-frame decision, and the \texttt{mode\_out} signal makes that decision
+observable. Third, the design keeps the classical architecture --- a counter, a comparator and a
+majority vote --- which keeps it portable to any FPGA and to small MCU peripherals.
+
+The error rates in Section~3.2 come from the link model; the RTL is verified functionally and under
+a deterministic noisy start bit, while an RTL-level sweep over noise levels is left for future work.
+The channel estimate uses one bit, so a burst error on the start bit is indistinguishable from a
+noisy channel; a production design would add hysteresis across frames.
+
+\section{Conclusion}
+Sampling rate in a UART receiver can be made a property of the frame rather than of the design. A
+sixteen-sample estimate from the start bit is sufficient to choose between one, four and sixteen
+samples per bit, and gives a receiver that matches fixed oversampling on the channels where
+robustness is needed while sampling close to the baseline where it is not. The implementation
+synthesises to 89 flip-flops in a generic mapping and is released with its testbenches, link model
+and evaluation scripts.
+
+\section*{References}
+\begin{thebibliography}{9}
+\bibitem{palnitkar} S. Palnitkar, \emph{Verilog HDL}, 2nd ed., Prentice Hall, 2003.
+\bibitem{wakerly} J. F. Wakerly, \emph{Digital Design: Principles and Practices}, 4th ed., Pearson, 2005.
+\bibitem{forencich} A. Forencich, verilog-uart, open-source repository, \url{https://github.com/alexforencich/verilog-uart}.
+\bibitem{proakis} J. G. Proakis, M. Salehi, \emph{Digital Communications}, 5th ed., McGraw-Hill, 2008.
+\bibitem{shannon} C. E. Shannon, A mathematical theory of communication, Bell System Technical Journal 27 (1949) 379--423.
+\end{thebibliography}
+
+\end{document}
