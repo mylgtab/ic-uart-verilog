@@ -83,7 +83,6 @@ def mode_figure() -> None:
             d.rectangle([x, y, x + bw, y + h], fill=colours[key])
         d.text((x + bw / 2 - 18, MT + ph + 14), r["p_noise"], fill=(60, 60, 60), font=small)
     d.text((ML + pw / 2 - 120, H - 70), "sample noise probability", fill=(30, 30, 30), font=big)
-    d.text((ML, MT - 74), "fraction of frames", fill=(30, 30, 30), font=big)
     for idx, (key, label) in enumerate(labels):
         lx, ly = ML + 20 + idx * 120, MT - 30
         d.rectangle([lx, ly, lx + 28, ly + 20], fill=colours[key])
