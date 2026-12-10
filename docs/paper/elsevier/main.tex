@@ -64,6 +64,46 @@ accordingly, with a deliberately small mechanism:
   \item a false-start guard: a start bit with a high majority is a glitch and the frame is dropped.
 \end{itemize}
 
+
+\section{Related Work}
+UART design is mature material in textbooks \cite{palnitkar,wakerly} and open-source FPGA
+libraries \cite{forencich}; framing and oversampling rules are standard \cite{proakis}. Recent work
+concentrates on three axes: reducing the cost of fixed oversampling, adding error handling, and
+adapting the link rate rather than the sampling rate.
+
+Clock-gated and low-power receivers keep the sixteen-times front end and reduce its activity: a
+clock-gated asynchronous UART integrates 16x oversampling with majority voting and gates the clock
+when the line is idle \cite{uartgate}, and a FIFO-buffered design reports lower data loss with the
+same front end \cite{uartfifo}. Error-handling designs add coding: an SECDED variant runs at six
+times the baud rate \cite{uartsecded}.
+
+A second line adapts link parameters. A compatible-baud-rate UART detects the rate from the frame
+\cite{uartbaud}. The closest work combines overlapping sampling windows with confidence-weighted
+voting and a learned predictor for burst noise \cite{uartai}, showing that per-frame adaptation of
+the sampling decision is useful.
+
+This work adapts a different axis with a smaller mechanism: it changes \emph{how many samples per
+bit} are taken for the rest of the frame, using a sixteen-sample estimate from the start bit, which
+costs a counter and a comparator rather than a predictor.
+
+\begin{table}[htbp]
+\centering
+\caption{UART receivers and what they adapt.}
+\label{tab:related}
+\begin{tabular}{llll}
+\toprule
+Work & Adaptation axis & Mechanism & Sampling depth \\
+\midrule
+Clock-gated UART \cite{uartgate} & activity & clock gating & fixed 16x \\
+FIFO-buffered UART \cite{uartfifo} & buffering & FIFO & fixed 16x \\
+SECDED UART \cite{uartsecded} & error handling & coding & fixed 6x \\
+Compatible-baud UART \cite{uartbaud} & link rate & baud detection & fixed \\
+AI-driven UART \cite{uartai} & noise & multi-window voting & fixed grid \\
+This work & sampling depth & start-bit estimate & 1x/4x/16x \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \section{Design}
 \subsection{Frame and baseline}
 The frame is 8N1: one low start bit, eight data bits (LSB first), an optional parity bit and one
@@ -263,11 +303,16 @@ synthesises to 89 flip-flops in a generic mapping and is released with its testb
 and evaluation scripts.
 
 \section*{References}
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{palnitkar} S. Palnitkar, \emph{Verilog HDL}, 2nd ed., Prentice Hall, 2003.
 \bibitem{wakerly} J. F. Wakerly, \emph{Digital Design: Principles and Practices}, 4th ed., Pearson, 2005.
-\bibitem{forencich} A. Forencich, verilog-uart, open-source repository, \url{https://github.com/alexforencich/verilog-uart}.
+\bibitem{forencich} A. Forencich, verilog-uart, \url{https://github.com/alexforencich/verilog-uart}.
 \bibitem{proakis} J. G. Proakis, M. Salehi, \emph{Digital Communications}, 5th ed., McGraw-Hill, 2008.
+\bibitem{uartgate} Clock-Gated Asynchronous UART Architecture for Power Optimization, IEEE ICCES 2026, doi:10.1109/icces70397.2026.11762534.
+\bibitem{uartfifo} Design of Low-Power UART Architecture with FIFO Buffering for High-Speed Applications, IEEE ICSPED 2026, doi:10.1109/icsped65817.2026.11448415.
+\bibitem{uartsecded} Low-Power UART Architecture with Integrated SECDED for Reliable Asynchronous Communication, IEEE VLSID 2026, doi:10.1109/vlsid68508.2026.00046.
+\bibitem{uartbaud} UART Design and Verification of Compatible Baud Rate Communication, IEEE ICNWC 2026, doi:10.1109/icnwc68145.2026.11518143.
+\bibitem{uartai} AI-Driven Adaptive UART with Multi-Window Sampling and Predictive Noise Mitigation, IEEE ICSSEECC 2026, doi:10.1109/icsseecc69062.2026.11722000.
 \bibitem{shannon} C. E. Shannon, A mathematical theory of communication, Bell System Technical Journal 27 (1949) 379--423.
 \end{thebibliography}
 

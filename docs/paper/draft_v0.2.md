@@ -54,9 +54,43 @@ on a noisy channel behaves like the sixteen-times design, and reports which mode
 rest of the paper gives the design, the link model, the RTL verification and the synthesis
 numbers.
 
-## 2. Design
+## 2. Related Work
 
-### 2.1 Frame and baseline
+UART design is mature material in textbooks [1,2] and open-source FPGA libraries [3]; framing and
+oversampling rules are standard [4]. Recent work concentrates on three axes: reducing the cost of
+fixed oversampling, adding error handling, and adapting the link rate rather than the sampling rate.
+
+Clock-gated and low-power receivers keep the sixteen-times front end and reduce its activity. A
+clock-gated asynchronous UART integrates 16x oversampling with majority voting and gates the
+receiver clock when the line is idle [5], and a FIFO-buffered architecture reports lower data loss
+with the same front end [6]. Error-handling designs keep oversampling and add coding: an SECDED
+variant runs at six times the baud rate and corrects single-bit errors [7].
+
+A second line adapts link parameters: a compatible-baud-rate UART detects the rate from the frame
+and reconfigures its baud generator [8]. The closest work combines several overlapping sampling
+windows with confidence-weighted voting and a learned predictor for burst noise [9], showing that
+per-frame adaptation of the sampling decision is useful when the adaptation is implemented as
+multi-window voting.
+
+This work adapts a different axis with a smaller mechanism: instead of changing where to vote
+inside a fixed grid, or changing the baud rate, it changes *how many samples per bit* the receiver
+takes for the rest of the frame. A sixteen-sample estimate from the start bit selects one, four or
+sixteen samples per bit, which costs a counter and a comparator rather than a predictor.
+
+**Table 1.** UART receivers and what they adapt.
+
+| Work | Adaptation axis | Mechanism | Sampling depth |
+|---|---|---|---|
+| Clock-gated UART [5] | activity | clock gating, fixed 16x | fixed 16x |
+| FIFO-buffered UART [6] | buffering | FIFO, fixed 16x | fixed 16x |
+| SECDED UART [7] | error handling | coding, 6x sampling | fixed 6x |
+| Compatible-baud UART [8] | link rate | baud detection | fixed |
+| AI-driven adaptive UART [9] | noise | multi-window confidence voting | fixed grid, adaptive vote |
+| **This work** | **sampling depth** | **start-bit minority estimate** | **1x/4x/16x per frame** |
+
+## 3. Design
+
+### 3.1 Frame and baseline
 
 The frame is 8N1: one low start bit, eight data bits (LSB first), an optional parity bit and one
 high stop bit. The baseline receiver synchronises the line through two flip-flops, waits half a
@@ -65,13 +99,13 @@ is a four-state machine parameterised by clocks per bit, with parity disabled, e
 sixteen-deep synchronous FIFO decouples the write side from the frame time so that bursts are not
 lost.
 
-### 2.2 Fixed oversampling
+### 3.2 Fixed oversampling
 
 The sixteen-times receiver divides each bit into sixteen sampling ticks and decides each bit by
 majority vote. This is the reference design and shares the transmitter, the synchroniser and the
 testbench with the others.
 
-### 2.3 Adaptive policy
+### 3.3 Adaptive policy
 
 The receiver always takes sixteen samples of the start bit. Let *k* be the number of samples that
 disagree with the start bit's majority. The policy is
@@ -89,15 +123,15 @@ of the frame. A start bit whose majority is high is treated as a glitch and the 
 Because the number of samples per bit changes, the receiver stores the tick spacing as a register
 and derives it from the selected mode; no phase accumulator or analogue loop is required.
 
-### 2.4 Reporting
+### 3.4 Reporting
 
 A two-bit `mode_out` output exposes the per-frame decision. It is what makes the design testable:
 the evaluation below checks not only that data is correct but that the receiver selected the mode
 the policy predicts.
 
-## 3. Evaluation
+## 4. Evaluation
 
-### 3.1 Functional verification
+### 4.1 Functional verification
 
 Every receiver is wrapped in a loopback top and driven by a self-checking testbench: four fixed
 bytes (0x55, 0xA3, 0x00, 0xFF) followed by one hundred pseudo-random bytes.
@@ -116,7 +150,7 @@ deterministic noisy start bit. A deliberate polarity error in the first parity i
 caught by this bench (104 parity errors with correct payload), which is the behaviour a
 self-checking testbench exists for.
 
-### 3.2 Link model
+### 4.2 Link model
 
 A Python model drives the same frame with two impairments: a clock mismatch that accumulates
 across the frame and a per-sample noise probability. Two thousand frames are used per
@@ -135,7 +169,7 @@ while sampling 1.85 times per bit, and stays within a factor of 1.7 in error rat
 percent of the sampling cost at five percent noise. The single-sample baseline is an order of
 magnitude worse in both settings.
 
-### 3.3 Mode selection
+### 4.3 Mode selection
 
 The policy can be analysed directly: with sixteen samples of the start bit, the number of
 minority samples follows a binomial distribution. Table 3 gives the probability of selecting each
@@ -152,7 +186,7 @@ The distribution explains the average costs measured in Table 2: most frames on 
 leave the single-sample mode, and the oversampled modes are reserved for the frames that trigger
 them. Figure 2 shows the same data as a stacked distribution.
 
-### 3.4 Noise injection in RTL
+### 4.4 Noise injection in RTL
 
 A deterministic testbench drives the receiver directly and places three high samples inside the
 sixteen-sample start window. The receiver selects the sixteen-times mode and returns the payload
@@ -160,7 +194,7 @@ sixteen-sample start window. The receiver selects the sixteen-times mode and ret
 loop between model and RTL. A waveform of the clean case is dumped for inspection
 (`results/wave.vcd`).
 
-### 3.5 Sampling activity
+### 4.5 Sampling activity
 
 The cost that the policy targets is the number of line visits. Table 4 converts the average
 samples per bit into sampling activity relative to the fixed sixteen-times design.
@@ -176,7 +210,7 @@ At two percent noise the receiver performs 11.6% of the sampling work of the fix
 percent it performs 17.3%. The saving is therefore not a modelling artefact but the direct
 consequence of the mode distribution in Table 3.
 
-### 3.6 Synthesis
+### 4.6 Synthesis
 
 Generic gate mapping with Yosys gives the following counts for the complete loopback top.
 
@@ -189,7 +223,7 @@ The adaptive receiver adds seventeen flip-flops to the baseline, or about one qu
 for the mode decision and the variable tick counter. No technology mapping is applied, so the
 table reports logic structure rather than a maximum frequency.
 
-## 4. Discussion
+## 5. Discussion
 
 Three observations follow from the results.
 
@@ -205,14 +239,14 @@ Third, the design keeps the classical architecture. There is no phase detector, 
 no analogue loop: a counter, a comparator and a majority vote. This is deliberate — it keeps the
 receiver portable to any FPGA and to the small MCU peripherals where UARTs actually live.
 
-Scope. The error rates in Section 3.2 come from the link model; the RTL is verified functionally and
-under a deterministic noisy start bit (Section 3.4), while an RTL-level sweep over noise levels is
+Scope. The error rates in Section 4.2 come from the link model; the RTL is verified functionally and
+under a deterministic noisy start bit (Section 4.4), while an RTL-level sweep over noise levels is
 left for future work. The channel estimate uses one bit, so a burst error on the start bit is
 indistinguishable from a noisy channel; a production design would add hysteresis across frames. The
 synthesis reports gate counts rather than power. These are boundaries of the evaluation, not of the
 policy: each can be added without changing the decision rule.
 
-## 5. Conclusion
+## 6. Conclusion
 
 Sampling rate in a UART receiver can be made a property of the frame rather than of the design.
 A sixteen-sample estimate from the start bit is sufficient to choose between one, four and sixteen
@@ -225,31 +259,11 @@ its testbenches, link model and evaluation scripts.
 
 [1] S. Palnitkar, *Verilog HDL*, 2nd ed., Prentice Hall, 2003.
 [2] J. F. Wakerly, *Digital Design: Principles and Practices*, 4th ed., Pearson, 2005.
-[3] A. Forencich, verilog-uart, open-source repository.
+[3] A. Forencich, verilog-uart, https://github.com/alexforencich/verilog-uart.
 [4] J. G. Proakis and M. Salehi, *Digital Communications*, 5th ed., McGraw-Hill, 2008.
-[5] C. E. Shannon, "A Mathematical Theory of Communication," Bell System Technical Journal, 1949.
-
-*Figures: fig_ber.svg (frame error rate vs noise) and mode_dist (stacked mode distribution) are
-generated from results/ber_sweep.csv and results/mode_dist.csv.*
-
-
-## Declarations
-
-**Data availability.** The Verilog sources, testbenches, link model, synthesis script and figure
-generation scripts are released at https://github.com/mylgtab/ic-uart-verilog under the MIT licence.
-
-**Competing interests.** The author declares no competing financial or non-financial interests.
-
-**Funding.** This work received no external funding.
-
-**Generative AI.** Generative AI tools were used for language editing and code review; all numbers
-reported here were produced by the released scripts, and the author takes full responsibility for
-the content.
-
-**Acknowledgements.** The author thanks a fellow student for assistance in running simulations.
-
-## Author biography
-
-Qiaomu Li is an undergraduate student at the School of Mathematics and Information Science,
-Zhangjiakou University, China. His research interests include digital design, retrieval-augmented
-generation and the evaluation of cost-quality trade-offs in computing systems.
+[5] Clock-Gated Asynchronous UART Architecture for Power Optimization, IEEE ICCES 2026. DOI 10.1109/icces70397.2026.11762534.
+[6] Design of Low-Power UART Architecture with FIFO Buffering for High-Speed Applications, IEEE ICSPED 2026. DOI 10.1109/icsped65817.2026.11448415.
+[7] Low-Power UART Architecture with Integrated SECDED for Reliable Asynchronous Communication, IEEE VLSID 2026. DOI 10.1109/vlsid68508.2026.00046.
+[8] UART Design and Verification of Compatible Baud Rate Communication, IEEE ICNWC 2026. DOI 10.1109/icnwc68145.2026.11518143.
+[9] AI-Driven Adaptive UART with Multi-Window Sampling and Predictive Noise Mitigation, IEEE ICSSEECC 2026. DOI 10.1109/icsseecc69062.2026.11722000.
+[10] C. E. Shannon, A Mathematical Theory of Communication, Bell System Technical Journal, 1949.
