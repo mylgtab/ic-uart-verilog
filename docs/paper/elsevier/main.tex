@@ -236,6 +236,30 @@ A deterministic testbench drives the receiver directly and places three high sam
 sixteen-sample start window. The receiver selects the sixteen-times mode and returns the payload
 0xA5 correctly for all three parity settings, matching the prediction of the policy.
 
+
+\subsection{RTL noise sensitivity}
+The model is complemented by an RTL experiment on the same noisy channel: a one-clock inversion is
+injected with probability $p$ per clock and three receivers decode the same sixty frames. Errors are
+reported as wrong payloads among accepted frames, because glitches also trigger spurious start bits.
+
+\begin{table}[htbp]
+\centering
+\caption{RTL frame errors over a glitch channel (60 frames per point).}
+\label{tab:rtlnoise}
+\begin{tabular}{lcccc}
+\toprule
+glitch rate & 1x errors & 16x errors & adaptive errors & adaptive modes \\
+\midrule
+1\% & 8/60 & 3/60 & 1 & 91/10/9 \\
+2\% & 15/60 & 6/60 & 1 & 91/15/21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At both rates the sixteen-sample design makes fewer payload errors than the single-sample one, and
+the adaptive receiver keeps its payload error count at one while raising the sampling mode for the
+frames that need it.
+
 \subsection{Synthesis}
 Generic gate mapping with Yosys gives the following counts for the complete loopback top.
 

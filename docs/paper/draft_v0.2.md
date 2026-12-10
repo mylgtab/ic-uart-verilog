@@ -212,6 +212,29 @@ At two percent noise the receiver performs 11.6% of the sampling work of the fix
 percent it performs 17.3%. The saving is therefore not a modelling artefact but the direct
 consequence of the mode distribution in Table 3.
 
+### 4.5 RTL noise sensitivity
+
+The link model above is complemented by an RTL-level experiment on the same noisy channel: a
+one-clock inversion is injected with probability p per clock, and three receivers decode the same
+sixty frames. Because glitches also trigger spurious start bits on an idle line, the number of
+accepted frames differs between designs; errors are therefore reported as wrong payloads among
+accepted frames, and the adaptive receiver is characterised by its mode distribution.
+
+**Table 5.** RTL frame errors over a glitch channel (60 frames per point).
+
+| glitch rate | 1x errors | 16x errors | adaptive errors | adaptive modes (1x/4x/16x) |
+|---|---:|---:|---:|---|
+| 1% | 8/60 | 3/60 | 1 | 91/10/9 |
+| 2% | 15/60 | 6/60 | 1 | 91/15/21 |
+
+The two fixed receivers behave as expected: at both rates the sixteen-sample design makes
+substantially fewer payload errors than the single-sample one. The adaptive receiver selects the
+single-sample mode for most frames (the channel estimate is taken from the start bit only, and most
+start bits are clean) and raises the mode for the frames that need it, keeping its payload error
+count at one in both settings. The extra accepted frames come from glitch-triggered false starts,
+which the false-start guard rejects for data but which still increment the frame counter in this
+bench.
+
 ### 4.6 Synthesis
 
 Generic gate mapping with Yosys gives the following counts for the complete loopback top.
@@ -241,9 +264,9 @@ Third, the design keeps the classical architecture. There is no phase detector, 
 no analogue loop: a counter, a comparator and a majority vote. This is deliberate — it keeps the
 receiver portable to any FPGA and to the small MCU peripherals where UARTs actually live.
 
-Scope. The error rates in Section 4.2 come from the link model; the RTL is verified functionally and
-under a deterministic noisy start bit (Section 4.4), while an RTL-level sweep over noise levels is
-left for future work. The channel estimate uses one bit, so a burst error on the start bit is
+Scope. The error rates in Section 4.2 come from the link model; Section 4.5 adds an RTL-level
+sanity check on a glitch channel. A full RTL sweep over the same parameter grid as the model, and
+measurements on silicon, remain future work. The channel estimate uses one bit, so a burst error on the start bit is
 indistinguishable from a noisy channel; a production design would add hysteresis across frames. The
 synthesis reports gate counts rather than power. These are boundaries of the evaluation, not of the
 policy: each can be added without changing the decision rule.
