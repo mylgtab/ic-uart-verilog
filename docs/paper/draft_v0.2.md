@@ -56,18 +56,20 @@ numbers.
 
 ## 2. Related Work
 
-UART design is mature material in textbooks [1,2] and open-source FPGA libraries [3]; framing and
-oversampling rules are standard [4]. Recent work concentrates on three axes: reducing the cost of
+UART design is mature material in textbooks [1,2], FPGA prototyping texts [14] and open-source
+libraries [3]; framing and oversampling rules are standard [4], and practical implementations are
+documented in the literature [16]. Recent work concentrates on three axes: reducing the cost of
 fixed oversampling, adding error handling, and adapting the link rate rather than the sampling rate.
 
 Clock-gated and low-power receivers keep the sixteen-times front end and reduce its activity. A
 clock-gated asynchronous UART integrates 16x oversampling with majority voting and gates the
-receiver clock when the line is idle [5], and a FIFO-buffered architecture reports lower data loss
+receiver clock when the line is idle [5]; asynchronous low-power techniques form a related
+line of work [13], and a FIFO-buffered architecture reports lower data loss
 with the same front end [6]. Error-handling designs keep oversampling and add coding: an SECDED
 variant runs at six times the baud rate and corrects single-bit errors [7].
 
-A second line adapts link parameters: a compatible-baud-rate UART detects the rate from the frame
-and reconfigures its baud generator [8]. The closest work combines several overlapping sampling
+A second line adapts link parameters: a compatible-baud-rate UART detects the rate from the frame and reconfigures its baud generator
+[8]; adaptive baud-rate control has also been demonstrated for system-level integration [12]. The closest work combines several overlapping sampling
 windows with confidence-weighted voting and a learned predictor for burst noise [9], showing that
 per-frame adaptation of the sampling decision is useful when the adaptation is implemented as
 multi-window voting.
@@ -93,7 +95,7 @@ sixteen samples per bit, which costs a counter and a comparator rather than a pr
 ### 3.1 Frame and baseline
 
 The frame is 8N1: one low start bit, eight data bits (LSB first), an optional parity bit and one
-high stop bit. The baseline receiver synchronises the line through two flip-flops, waits half a
+high stop bit. The baseline receiver synchronises the line through two flip-flops [11], waits half a
 bit after the detected start edge, samples once, then samples every bit period. The transmitter
 is a four-state machine parameterised by clocks per bit, with parity disabled, even or odd. A
 sixteen-deep synchronous FIFO decouples the write side from the frame time so that bursts are not
@@ -267,3 +269,13 @@ its testbenches, link model and evaluation scripts.
 [8] UART Design and Verification of Compatible Baud Rate Communication, IEEE ICNWC 2026. DOI 10.1109/icnwc68145.2026.11518143.
 [9] AI-Driven Adaptive UART with Multi-Window Sampling and Predictive Noise Mitigation, IEEE ICSSEECC 2026. DOI 10.1109/icsseecc69062.2026.11722000.
 [10] C. E. Shannon, A Mathematical Theory of Communication, Bell System Technical Journal, 1949.
+[11] R. Ginosar, Metastability and Synchronizers: A Tutorial, IEEE Design & Test of Computers, 2011. DOI 10.1109/MDT.2011.113.
+[12] Design of UART Communication System Based on Adaptive Baud Rate Technology, IEEE ICDS 2023. DOI 10.1109/ICDS59539.2023.10311363.
+[13] A Low Power UART Design Based on Asynchronous Techniques, IEEE MWSCAS 2013. DOI 10.1109/MWSCAS.2013.6674575.
+[14] P. P. Chu, *FPGA Prototyping by Verilog Examples*, Wiley, 2008. DOI 10.1002/9780470374283.
+[15] Clock and Reset Domain Crossing Issues and Verification Techniques for SoC Design, IEEE ASIANCON 2024. DOI 10.1109/ASIANCON62057.2024.10837784.
+[16] Design and Implementation of UART using Verilog, IJECS, 2016. DOI 10.18535/ijecs/v4i12.27.
+[17] Sipeed, Tang Nano 9K Wiki, https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-9K/.
+[18] AMD/Xilinx, AXI UART Lite Product Guide (PG142), 2023.
+[19] IEEE Std 1364-2005, IEEE Standard for Verilog Hardware Description Language.
+[20] IEEE Std 1800-2017, IEEE Standard for SystemVerilog.

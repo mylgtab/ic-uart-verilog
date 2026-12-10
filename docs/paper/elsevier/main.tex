@@ -107,10 +107,10 @@ This work & sampling depth & start-bit estimate & 1x/4x/16x \\
 \section{Design}
 \subsection{Frame and baseline}
 The frame is 8N1: one low start bit, eight data bits (LSB first), an optional parity bit and one
-high stop bit. The baseline receiver synchronises the line through two flip-flops, waits half a bit
+high stop bit. The baseline receiver synchronises the line through two flip-flops \cite{ginosar}, waits half a bit
 after the detected start edge, samples once, then samples every bit period. The transmitter is a
 four-state machine parameterised by clocks per bit, with parity disabled, even or odd. A
-sixteen-deep synchronous FIFO decouples the write side from the frame time.
+sixteen-deep synchronous FIFO \cite{cdc} decouples the write side from the frame time.
 
 \subsection{Fixed oversampling}
 The sixteen-times receiver divides each bit into sixteen sampling ticks and decides each bit by
@@ -314,6 +314,16 @@ and evaluation scripts.
 \bibitem{uartbaud} UART Design and Verification of Compatible Baud Rate Communication, IEEE ICNWC 2026, doi:10.1109/icnwc68145.2026.11518143.
 \bibitem{uartai} AI-Driven Adaptive UART with Multi-Window Sampling and Predictive Noise Mitigation, IEEE ICSSEECC 2026, doi:10.1109/icsseecc69062.2026.11722000.
 \bibitem{shannon} C. E. Shannon, A mathematical theory of communication, Bell System Technical Journal 27 (1949) 379--423.
+\bibitem{ginosar} R. Ginosar, Metastability and synchronizers: a tutorial, IEEE Design \& Test of Computers (2011), doi:10.1109/MDT.2011.113.
+\bibitem{uartadaptbaud} Design of UART Communication System Based on Adaptive Baud Rate Technology, IEEE ICDS 2023, doi:10.1109/ICDS59539.2023.10311363.
+\bibitem{uartlowpower} A Low Power UART Design Based on Asynchronous Techniques, IEEE MWSCAS 2013, doi:10.1109/MWSCAS.2013.6674575.
+\bibitem{chu} P. P. Chu, \emph{FPGA Prototyping by Verilog Examples}, Wiley, 2008, doi:10.1002/9780470374283.
+\bibitem{cdc} Clock and Reset Domain Crossing Issues and Verification Techniques for SoC Design, IEEE ASIANCON 2024, doi:10.1109/ASIANCON62057.2024.10837784.
+\bibitem{uartic} Design and Implementation of UART using Verilog, IJECS (2016), doi:10.18535/ijecs/v4i12.27.
+\bibitem{sipeed} Sipeed, Tang Nano 9K Wiki, \url{https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-9K/}.
+\bibitem{pg142} AMD/Xilinx, AXI UART Lite Product Guide (PG142), 2023.
+\bibitem{ieee1364} IEEE Std 1364-2005, IEEE Standard for Verilog Hardware Description Language.
+\bibitem{ieee1800} IEEE Std 1800-2017, IEEE Standard for SystemVerilog.
 \end{thebibliography}
 
 \end{document}
