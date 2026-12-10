@@ -1,0 +1,45 @@
+name: regression
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  sim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: 8N1 loopback (1x)
+        run: |
+          iverilog -g2012 -o /tmp/a.vvp rtl/uart_tx.v rtl/uart_rx.v rtl/uart_top.v tb/tb_uart.v
+          vvp /tmp/a.vvp | tee /tmp/a.log
+          grep -q "RESULT: PASS" /tmp/a.log
+      - name: Parity modes
+        run: |
+          for p in 0 1 2; do
+            iverilog -g2012 -P tb_uart.PARITY=$p -o /tmp/p$p.vvp rtl/uart_tx.v rtl/uart_rx.v rtl/uart_top.v tb/tb_uart.v
+            vvp /tmp/p$p.vvp | tee /tmp/p$p.log
+            grep -q "RESULT: PASS" /tmp/p$p.log
+          done
+      - name: 16x oversampling
+        run: |
+          iverilog -g2012 -o /tmp/os.vvp rtl/uart_tx.v rtl/uart_rx_os.v rtl/uart_top_os.v tb/tb_uart_os.v
+          vvp /tmp/os.vvp | tee /tmp/os.log
+          grep -q "RESULT: PASS" /tmp/os.log
+      - name: Adaptive receiver (clean)
+        run: |
+          iverilog -g2012 -o /tmp/ad.vvp rtl/uart_tx.v rtl/uart_rx_adapt.v rtl/uart_top_adapt.v tb/tb_uart_adapt.v
+          vvp /tmp/ad.vvp | tee /tmp/ad.log
+          grep -q "RESULT: PASS" /tmp/ad.log
+      - name: Adaptive receiver (noisy start bit)
+        run: |
+          iverilog -g2012 -o /tmp/no.vvp rtl/uart_rx_adapt.v tb/tb_uart_noise.v
+          vvp /tmp/no.vvp | tee /tmp/no.log
+          grep -q "RESULT: PASS" /tmp/no.log
+      - name: FIFO burst
+        run: |
+          iverilog -g2012 -o /tmp/f.vvp rtl/fifo_sync.v rtl/uart_tx.v rtl/uart_rx.v rtl/uart_tx_fifo.v rtl/uart_top_fifo.v tb/tb_uart_fifo.v
+          vvp /tmp/f.vvp | tee /tmp/f.log
+          grep -q "RESULT: PASS" /tmp/f.log
