@@ -160,7 +160,23 @@ sixteen-sample start window. The receiver selects the sixteen-times mode and ret
 loop between model and RTL. A waveform of the clean case is dumped for inspection
 (`results/wave.vcd`).
 
-### 3.5 Synthesis
+### 3.5 Sampling activity
+
+The cost that the policy targets is the number of line visits. Table 4 converts the average
+samples per bit into sampling activity relative to the fixed sixteen-times design.
+
+| noise | avg samples/bit | relative sampling activity vs 16x |
+|---|---:|---:|
+| 0.00 | 1.00 | 6.2% |
+| 0.02 | 1.85 | 11.6% |
+| 0.05 | 2.76 | 17.2% |
+| 0.10 | 4.27 | 26.7% |
+
+At two percent noise the receiver performs 11.6% of the sampling work of the fixed design; at five
+percent it performs 17.3%. The saving is therefore not a modelling artefact but the direct
+consequence of the mode distribution in Table 3.
+
+### 3.6 Synthesis
 
 Generic gate mapping with Yosys gives the following counts for the complete loopback top.
 
@@ -215,3 +231,25 @@ its testbenches, link model and evaluation scripts.
 
 *Figures: fig_ber.svg (frame error rate vs noise) and mode_dist (stacked mode distribution) are
 generated from results/ber_sweep.csv and results/mode_dist.csv.*
+
+
+## Declarations
+
+**Data availability.** The Verilog sources, testbenches, link model, synthesis script and figure
+generation scripts are released at https://github.com/mylgtab/ic-uart-verilog under the MIT licence.
+
+**Competing interests.** The author declares no competing financial or non-financial interests.
+
+**Funding.** This work received no external funding.
+
+**Generative AI.** Generative AI tools were used for language editing and code review; all numbers
+reported here were produced by the released scripts, and the author takes full responsibility for
+the content.
+
+**Acknowledgements.** The author thanks a fellow student for assistance in running simulations.
+
+## Author biography
+
+Qiaomu Li is an undergraduate student at the School of Mathematics and Information Science,
+Zhangjiakou University, China. His research interests include digital design, retrieval-augmented
+generation and the evaluation of cost-quality trade-offs in computing systems.

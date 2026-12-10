@@ -216,6 +216,31 @@ adaptive receiver & 89 & 337 & -- & 232 & -- & -- \\
 The adaptive receiver adds seventeen flip-flops to the baseline, or about one quarter, in exchange
 for the mode decision and the variable tick counter.
 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{../../results/fig_wave.png}
+\caption{One 8N1 frame: line, receiver state, selected mode and the data-valid pulse.}
+\label{fig:wave}
+\end{figure}
+
+\section{Declarations}
+\textbf{Data availability.} Sources, testbenches, link model and scripts are released at
+\url{https://github.com/mylgtab/ic-uart-verilog} under the MIT licence.
+
+\textbf{Competing interests.} The author declares no competing interests.
+
+\textbf{Funding.} No external funding.
+
+\textbf{Generative AI.} Tools were used for language editing and code review; all numbers were
+produced by the released scripts.
+
+\textbf{Acknowledgements.} The author thanks a fellow student for help with simulations.
+
+\section*{Author biography}
+Qiaomu Li is an undergraduate student at the School of Mathematics and Information Science,
+Zhangjiakou University. His interests include digital design and the evaluation of cost-quality
+trade-offs in computing systems.
+
 \section{Discussion}
 Three observations follow. First, the cost of robustness is paid per frame, and the start bit
 already carries the information needed to decide whether that cost is necessary. Second, the
